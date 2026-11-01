@@ -78,6 +78,10 @@ public static partial class VersionsController
             [FromRoute] string? channelPackageId = null) =>
         {
             var repo = context.RequestServices.GetRequiredService<ITauriUpdateRepository>();
+            if (string.Equals(channelPackageId, "0okz4Ld0aAnCY2RgdHsQ", StringComparison.Ordinal))
+            {
+                channelPackageId = "C-0okz4Ld0aAnCY2RgdHsQ";
+            }
             var model = await repo.GetStaticJsonAsync(target, arch, channelPackageId, context.RequestAborted);
             if (model == null)
             {
@@ -101,6 +105,10 @@ https://tauri.app/plugin/updater/#static-json-file
             [FromRoute] string? channelPackageId = null) =>
         {
             var repo = context.RequestServices.GetRequiredService<ITauriUpdateRepository>();
+            if (string.Equals(channelPackageId, "0okz4Ld0aAnCY2RgdHsQ", StringComparison.Ordinal))
+            {
+                channelPackageId = "C-0okz4Ld0aAnCY2RgdHsQ";
+            }
             var url = await repo.GetRedirectUrlAsync(target, arch, channelPackageId, context.RequestAborted);
             if (!string.IsNullOrWhiteSpace(url))
             {
