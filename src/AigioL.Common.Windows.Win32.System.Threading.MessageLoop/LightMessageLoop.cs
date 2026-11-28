@@ -11,7 +11,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace Windows.Win32.System.Threading;
 
 /// <summary>
-/// 轻量级纯 Win32 消息循环上下文（基于 HWND_MESSAGE 隐藏消息窗口 + 内置 <see cref="global::System.Threading.SynchronizationContext"/>）
+/// 轻量级纯 Win32 消息循环上下文（基于隐藏顶层工具窗口 + 内置 <see cref="global::System.Threading.SynchronizationContext"/>）
 /// <para>适用于无 WinForms/WPF 依赖下为 <c>WH_KEYBOARD_LL</c> 等低级钩子及跨线程 <c>Send/Post</c> 提供标准 Win32 消息泵</para>
 /// </summary>
 public sealed partial class LightMessageLoop : IDisposable
@@ -35,11 +35,6 @@ public sealed partial class LightMessageLoop : IDisposable
     /// 请求在消息循环线程上安全调用 <c>PostQuitMessage(0)</c>
     /// </summary>
     const uint WM_APP_EXIT = WM_APP + 2;
-
-    /// <summary>
-    /// Win32 <c>HWND_MESSAGE</c> 伪父窗口句柄（仅接收/分发消息，不可见且不出现在任务栏与 Alt+Tab 中）
-    /// </summary>
-    static readonly HWND HWND_MESSAGE = new((nint)(-3));
 
     const uint ERROR_CLASS_ALREADY_EXISTS = 1410;
     const string MessageWindowClassName = "AigioL.LightMessageLoop.MessageWindow";
@@ -392,6 +387,22 @@ public sealed partial class LightMessageLoop : IDisposable
                 return;
             }
 
+            // 直接在消息循环托管帧中处理内部调度与退出消息，避免在 USER32 -> WndProc 回调栈内安装 WH_KEYBOARD_LL 等钩子
+            if (hwnd == _hwnd)
+            {
+                if (msg->message == WM_APP_INVOKE)
+                {
+                    DrainWorkQueue();
+                    return;
+                }
+                else if (msg->message == WM_APP_EXIT)
+                {
+                    _exitRequested = true;
+                    PInvoke.PostQuitMessage(0);
+                    return;
+                }
+            }
+
             // 标准消息处理
             PInvoke.TranslateMessage(msg);
             PInvoke.DispatchMessage(msg);
@@ -492,20 +503,22 @@ public sealed partial class LightMessageLoop : IDisposable
 
         fixed (char* pClassName = MessageWindowClassName)
         {
+            // 创建挂在桌面上的不可见 0x0 顶层工具窗口（不带 WS_VISIBLE，永不显示、不进任务栏与 Alt+Tab），
+            // 与 WinForms 隐藏 Form 一致将当前线程完整初始化为桌面 GUI 消息泵线程，保障 WH_KEYBOARD_LL 等低级钩子稳定触发
             var hwnd = PInvoke.CreateWindowEx(
-                default,
+                WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE,
                 pClassName,
                 default,
-                default,
+                WINDOW_STYLE.WS_POPUP,
                 0, 0, 0, 0,
-                HWND_MESSAGE,
+                HWND.Null,
                 default,
                 hInstance,
                 null);
 
             if (hwnd.IsNull)
             {
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateWindowEx 创建 HWND_MESSAGE 窗口失败");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateWindowEx 创建隐藏消息窗口失败");
             }
 
             return hwnd;

@@ -16,6 +16,7 @@ public sealed partial class KeyboardHook
 {
     readonly nint hhk;
     const nuint WM_KEYDOWN = 0x0100;
+    const nuint WM_SYSKEYDOWN = 0x0104;
     readonly int nativeErrorCode;
     readonly Lock _lockHotkeys = new();
     ImmutableArray<HotKeyInfo> _registeredHotkeys;
@@ -53,11 +54,16 @@ public sealed partial class KeyboardHook
 
     KeyboardHook()
     {
-        PCWSTR lpModuleName = default;
-        var hmod = PInvoke.GetModuleHandle(lpModuleName);
         unsafe
         {
-            hhk = PInvoke.オペレーティングシステムフックを設定する(WH_KEYBOARD_LL, &Lpfn, hmod, 0);
+            // WH_KEYBOARD_LL 为进程内回调钩子，优先传 hmod = NULL（兼容 UPX 加壳及 NativeAOT 主模块），失败再回退 GetModuleHandle(null)
+            hhk = PInvoke.オペレーティングシステムフックを設定する(WH_KEYBOARD_LL, &Lpfn, default, 0);
+            if (hhk == default)
+            {
+                PCWSTR lpModuleName = default;
+                var hmod = PInvoke.GetModuleHandle(lpModuleName);
+                hhk = PInvoke.オペレーティングシステムフックを設定する(WH_KEYBOARD_LL, &Lpfn, hmod, 0);
+            }
         }
         if (hhk == default)
         {
@@ -123,7 +129,7 @@ public sealed partial class KeyboardHook
 
     LRESULT LpfnCore(int code, WPARAM wParam, LPARAM lParam)
     {
-        if (code >= 0 && wParam.Value == WM_KEYDOWN)
+        if (code >= 0 && (wParam.Value == WM_KEYDOWN || wParam.Value == WM_SYSKEYDOWN))
         {
             VirtualKey key;
             unsafe
