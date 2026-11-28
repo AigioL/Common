@@ -126,6 +126,8 @@ public static partial class DiskKindDetector
                 return DiskKind.HDD;
             return hasBusType ? MapSsdKind(busType) : DiskKind.SSD;
         }
+        if (hasBusType && busType == STORAGE_BUS_TYPE.BusTypeRAID)
+            return DiskKind.RAID;
         return DiskKind.Unknown;
     }
 

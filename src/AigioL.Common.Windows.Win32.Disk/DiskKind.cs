@@ -21,6 +21,11 @@ public enum DiskKind : byte
     HDD,
 
     /// <summary>
+    /// RAID 阵列（驱动未暴露底层介质为 SSD 或 HDD）
+    /// </summary>
+    RAID,
+
+    /// <summary>
     /// 固态硬盘（其他或未知接口协议）
     /// </summary>
     SSD,
