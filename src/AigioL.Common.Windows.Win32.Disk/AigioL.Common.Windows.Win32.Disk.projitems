@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>059c3756-8152-40d6-bbe3-63fc75ab6ed6</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>AigioL.Common.Windows.Win32.Disk</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)DiskKind.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DiskKindDetector.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DiskKindEnumExtensions.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)NativeMethods.txt">
+      <LinkBase>_SourceReference\$(MSBuildThisFileName)</LinkBase>
+    </AdditionalFiles>
+  </ItemGroup>
+</Project>
