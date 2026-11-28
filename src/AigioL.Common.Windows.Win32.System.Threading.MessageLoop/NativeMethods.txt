@@ -1,4 +1,10 @@
 GetCurrentThreadId
+GetModuleHandle
+CreateWindowEx
+DestroyWindow
+DefWindowProc
+PostMessage
+PostQuitMessage
 PostThreadMessage
 PeekMessage
 GetMessage
