@@ -216,7 +216,7 @@ file static partial class _8b7542f7
 
         InternalLogger.LogFile = $"{logsPath}{Path.DirectorySeparatorChar}internal-nlog.txt";
 
-        var nlogLevel = GetNLogLevel(logLevelConst);
+        var nlogLevel = GetNLogLevel(LogInit.LogLevel);
         InternalLogger.LogLevel = nlogLevel;
         //// enable asp.net core layout renderers
         //LogManager.Setup().SetupExtensions(s => s.RegisterAssembly("NLog.Web.AspNetCore"));
@@ -249,8 +249,20 @@ file static partial class _8b7542f7
         };
         objConfig.AddTarget(lifetimeConsole);
 
+        var ruleMinLevel = nlogLevel;
+#if DEBUG
+        if (ruleMinLevel.Ordinal <= NLogLevel.Info.Ordinal)
+        {
+            ruleMinLevel = NLogLevel.Trace;
+        }
+#endif
+        if (ruleMinLevel.Ordinal >= NLogLevel.Fatal.Ordinal)
+        {
+            ruleMinLevel = NLogLevel.Fatal;
+        }
+
         // All logs, including from Microsoft
-        objConfig.AddRule(nlogLevel, NLogLevel.Fatal, allfile, "*");
+        objConfig.AddRule(ruleMinLevel, NLogLevel.Fatal, allfile, "*");
         //objConfig.AddRule(ruleMinLevel, NLogLevel.Fatal, ownFile_web, "*");
 
         foreach (var target in objConfig.AllTargets)
@@ -382,7 +394,7 @@ file static partial class _8b7542f7 // 全局日志等级
     }
 }
 
-#if !DEL_LOGGING_CONSOLE &&(DEBUG || USE_LOGGING_CONSOLE)
+#if !DEL_LOGGING_CONSOLE && (DEBUG || USE_LOGGING_CONSOLE)
 file static partial class _8b7542f7 // 控制台日志
 {
     /// <summary>
