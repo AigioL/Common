@@ -14,6 +14,7 @@
 		<Version_AspNet_Security Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">11.0.0</Version_AspNet_Security>
 		<Version_AspNet_Security_OpenId_STM>10.0.0</Version_AspNet_Security_OpenId_STM>
 		<Version_AspNet_Security_OpenId_STM Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">11.0.0</Version_AspNet_Security_OpenId_STM>
+		<Version_Avalonia>12.2.1</Version_Avalonia>
 	</PropertyGroup>
 	<!-- 👇 Windows Only -->
 	<ItemGroup>
@@ -294,5 +295,12 @@
 	<ItemGroup>
 		<PackageVersion Include="protobuf-net" Version="3.4.21" />
 		<PackageVersion Include="Grpc.AspNetCore.Server" Version="2.85.0" />
+	</ItemGroup>
+	<!-- 👇 Avalonia -->
+	<ItemGroup>
+		<PackageVersion Include="Avalonia" Version="$(Version_Avalonia)" />
+		<PackageVersion Include="Avalonia.Desktop" Version="$(Version_Avalonia)" />
+		<PackageVersion Include="Avalonia.Themes.Fluent" Version="$(Version_Avalonia)" />
+		<PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
 	</ItemGroup>
 </Project>
