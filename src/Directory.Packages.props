@@ -1,6 +1,6 @@
 <Project>
 	<PropertyGroup>
-		<Version_OpenIddict>7.8.0</Version_OpenIddict>
+		<Version_OpenIddict>7.10.1</Version_OpenIddict>
 		<Version_NET>10.0.16</Version_NET>
 		<Version_NET Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0')) OR $([MSBuild]::GetTargetFrameworkIdentifier('$(TargetFramework)')) == '.NETFramework'">11.0.1</Version_NET>
 		<Version_OpenApi>2.13.0</Version_OpenApi>
@@ -8,8 +8,8 @@
 		<Version_Aspire>13.6.5</Version_Aspire>
 		<Version_EFCore_PostgreSQL>10.0.3</Version_EFCore_PostgreSQL>
 		<Version_EFCore_PostgreSQL Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">11.0.0-rc.1.1</Version_EFCore_PostgreSQL>
-		<Version_OpenTelemetry>1.21.0</Version_OpenTelemetry>
-		<Version_MagickDotNet>15.1.0</Version_MagickDotNet>
+		<Version_OpenTelemetry>1.22.0</Version_OpenTelemetry>
+		<Version_MagickDotNet>15.1.2</Version_MagickDotNet>
 		<Version_AspNet_Security>10.1.0</Version_AspNet_Security>
 		<Version_AspNet_Security Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">11.0.0</Version_AspNet_Security>
 		<Version_AspNet_Security_OpenId_STM>10.0.0</Version_AspNet_Security_OpenId_STM>
@@ -85,8 +85,8 @@
 	</ItemGroup>
 	<!-- 👇 JsonWebToken -->
 	<ItemGroup>
-		<PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
-		<PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+		<PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+		<PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
 		<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(Version_NET)" />
 	</ItemGroup>
 	<!-- 👇 可回收内存流 -->
@@ -137,9 +137,9 @@
 	</ItemGroup>
 	<!-- 👇 Quartz -->
 	<ItemGroup>
-		<PackageVersion Include="Quartz" Version="3.22.10" />
-		<PackageVersion Include="Quartz.AspNetCore" Version="3.22.10" />
-		<PackageVersion Include="Quartz.Extensions.DependencyInjection" Version="3.22.10" />
+		<PackageVersion Include="Quartz" Version="3.22.14" />
+		<PackageVersion Include="Quartz.AspNetCore" Version="3.22.14" />
+		<PackageVersion Include="Quartz.Extensions.DependencyInjection" Version="3.22.14" />
 	</ItemGroup>
 	<!-- 👇 Json -->
 	<ItemGroup>
@@ -160,9 +160,9 @@
 		<PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
 		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(Version_OpenTelemetry)" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(Version_OpenTelemetry)" />
-		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
-		<PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
-		<PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.20.1" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
 		<PackageVersion Include="Aspire.Hosting.Testing" Version="$(Version_Aspire)" />
 		<PackageVersion Include="Aspire.Hosting.Docker" Version="$(Version_Aspire)" />
 		<PackageVersion Include="Aspire.Hosting.Kubernetes" Version="13.5.3-preview.1.26425.3" />
@@ -217,7 +217,7 @@
 	</ItemGroup>
 	<!-- 👇 AngleSharp -->
 	<ItemGroup>
-		<PackageVersion Include="AngleSharp" Version="1.10.1" />
+		<PackageVersion Include="AngleSharp" Version="1.11.1" />
 	</ItemGroup>
 	<!-- 👇 Maui -->
 	<ItemGroup>
