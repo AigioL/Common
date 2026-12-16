@@ -20,6 +20,7 @@ public partial class MembershipGoods :
     INote,
     ICreateTime,
     IUpdateTime,
+    ISort,
     INEWSEQUENTIALID
 {
     /// <summary>
@@ -92,6 +93,10 @@ public partial class MembershipGoods :
     /// </summary>
     [Comment("是否上架")]
     public bool Enable { get; set; }
+
+    /// <inheritdoc/>
+    [Comment("排序")]
+    public long Sort { get; set; }
 
     /// <inheritdoc/>
     [Comment("备注")]

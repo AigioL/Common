@@ -107,4 +107,10 @@ public partial record class MembershipGoodsModel
     /// </summary>
     [global::MemoryPack.MemoryPackOrder(12)]
     public TimeSpan RechargeTimeSpan { get; set; }
+
+    /// <summary>
+    /// 排序
+    /// </summary>
+    [global::MemoryPack.MemoryPackOrder(13)]
+    public long Sort { get; set; }
 }

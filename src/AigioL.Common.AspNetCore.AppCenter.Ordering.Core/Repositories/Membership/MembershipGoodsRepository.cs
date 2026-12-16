@@ -31,7 +31,8 @@ sealed partial class MembershipGoodsRepository<TDbContext> :
             .AsNoTrackingWithIdentityResolution()
             .Include(x => x.MerchantDeductionAgreementConfigurations)
             .Where(x => x.Enable)
-            .OrderByDescending(x => x.Price)
+            .OrderBy(x => x.Sort)
+            .ThenByDescending(x => x.Price)
             .Select(ProjectToMapper.MembershipGoodsModelExpr);
 
         var r = await query.ToArrayAsync(cancellationToken);
@@ -126,7 +127,7 @@ partial class MembershipGoodsRepository<TDbContext> // 管理后台
         if (enable.HasValue)
             query = query.Where(x => x.Enable == enable);
 
-        query = query.OrderBy(x => x.CreateTime);
+        query = query.OrderBy(x => x.Sort).ThenByDescending(x => x.CreateTime);
 
         var query2 = query.ProjectTo<MembershipGoodsTableItem>(mapper.ConfigurationProvider);
 
@@ -219,6 +220,7 @@ file static class ProjectToMapper
         FirstCurrentPrice = it.FirstCurrentPrice,
         Price = it.Price,
         CurrentPrice = it.CurrentPrice,
+        Sort = it.Sort,
         Note = it.Note,
         Configurations = it.MerchantDeductionAgreementConfigurations.Select(c => new MerchantDeductionConfigurationInfo
         {

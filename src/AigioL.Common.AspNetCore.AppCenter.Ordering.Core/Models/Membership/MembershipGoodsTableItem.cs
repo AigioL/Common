@@ -58,6 +58,11 @@ public sealed partial class MembershipGoodsTableItem : IReadOnlyId<Guid>, ICreat
     public bool Enable { get; set; }
 
     /// <summary>
+    /// 排序
+    /// </summary>
+    public long Sort { get; set; }
+
+    /// <summary>
     /// 备注
     /// </summary>
     public string? Note { get; set; }
@@ -148,6 +153,11 @@ public sealed partial class AddOrEditMembershipGoodsModel : IReadOnlyId<Guid>
     /// 是否上架
     /// </summary>
     public bool Enable { get; set; }
+
+    /// <summary>
+    /// 排序
+    /// </summary>
+    public long Sort { get; set; }
 
     /// <summary>
     /// 备注
