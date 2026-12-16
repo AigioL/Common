@@ -105,7 +105,7 @@ public static class PaymentController
         return r;
     }
 
-    static async Task<ApiRsp<PubPayState?>> Pay<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TAppSettings>(
+    public static async Task<ApiRsp<PubPayState?>> Pay<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TAppSettings>(
         IPaymentRepository paymentRepo,
         IConnectionMultiplexer conn,
         HttpContext context,
@@ -163,6 +163,9 @@ public static class PaymentController
             {
                 return "添加支付方式失败";
             }
+            // 自有二维码页面在用户扫码后调用此接口获取支付信息，调用即视为已扫码
+            var paymentMessageQueue = context.RequestServices.GetRequiredService<IPaymentMessageQueueService>();
+            await paymentMessageQueue.PushPaymentScanned(new PaymentScannedInfo(orderId, paymentType));
             switch (method.PaymentMethod)
             {
                 case PaymentMethod.Online:

@@ -19,6 +19,8 @@ namespace AigioL.Common.AspNetCore.AppCenter.Ordering.Models;
 #endregion
 #region PaymentController
 [JsonSerializable(typeof(OrderBusinessPaymentMethod))]
+[JsonSerializable(typeof(OrderBusinessLaunchPaymentMethod))]
+[JsonSerializable(typeof(PaymentScannedInfo))]
 [JsonSerializable(typeof(ApiRsp<PubPayState?>))]
 [JsonSerializable(typeof(ApiRsp<OrderBusinessPaymentMethod[]?>))]
 #endregion

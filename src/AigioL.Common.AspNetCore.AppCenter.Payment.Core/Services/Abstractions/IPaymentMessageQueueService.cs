@@ -18,6 +18,11 @@ public partial interface IPaymentMessageQueueService
     Task PushRefundSuccess(OrderRefundSuccessInfo info);
 
     /// <summary>
+    /// 添加订单已扫码消息通知
+    /// </summary>
+    Task PushPaymentScanned(PaymentScannedInfo info);
+
+    /// <summary>
     /// 添加签约成功消息通知
     /// </summary>
     Task PushSignAgreementSuccess(string agreementNo);

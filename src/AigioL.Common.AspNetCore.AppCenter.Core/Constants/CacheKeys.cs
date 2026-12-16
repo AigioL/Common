@@ -130,6 +130,11 @@ public static partial class CacheKeys
     public const string OrderRefundSuccess = "OrderRefundSuccessMessage";
 
     /// <summary>
+    /// 订单已扫码通知
+    /// </summary>
+    public const string PaymentScanned = "PaymentScannedMessage";
+
+    /// <summary>
     /// 要求支付模块执行退款通知（退款单审核通过后，执行支付平台的退款接口）
     /// </summary>
     public const string PaymentRefundRequest = "PaymentRefundRequestMessage";

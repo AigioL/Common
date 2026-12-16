@@ -42,6 +42,15 @@ sealed partial class PaymentMessageQueueService(IConnection rabbitmqConn) : IPay
         await ListRightPushAsync(CacheKeys.OrderRefundSuccess, value);
     }
 
+    public async Task PushPaymentScanned(PaymentScannedInfo info)
+    {
+        using var stream = m.GetStream();
+        await JsonSerializer.SerializeAsync(stream, info,
+            PaymentMinimalApisJsonSerializerContext.Default.PaymentScannedInfo);
+        var value = stream.GetBuffer().AsMemory()[..unchecked((int)stream.Length)];
+        await ListRightPushAsync(CacheKeys.PaymentScanned, value);
+    }
+
     public async Task PushSignAgreementSuccess(string agreementNo)
     {
         var value = Encoding.UTF8.GetBytes(agreementNo);
