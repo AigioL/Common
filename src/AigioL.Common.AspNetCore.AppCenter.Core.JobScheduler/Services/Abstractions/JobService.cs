@@ -193,9 +193,9 @@ public abstract partial class JobService<
     }
 
     /// <inheritdoc/>
-    public virtual Task Execute(IJobExecutionContext context)
+    public virtual ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
-        return ExecuteAsync(context, context.CancellationToken);
+        return new ValueTask(ExecuteAsync(context, cancellationToken));
     }
 
     /// <summary>
