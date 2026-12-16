@@ -122,6 +122,7 @@ public static class PaymentController
         }
 
         // 延迟创建订单模式
+        Guid userId;
         {
             var database = conn.GetDatabase(CacheKeys.RedisMessagingDb);
             var lazyModelValue = await database.StringGetAsync($"OrderIdTemp-{orderId}");
@@ -134,6 +135,7 @@ public static class PaymentController
             {
                 return ApiRspCode.NotFound;
             }
+            userId = lazyModel.UserId;
             var userMembershipService = context.RequestServices.GetRequiredService<IUserMembershipService>();
             var membershipGoodsRepo = context.RequestServices.GetRequiredService<IMembershipGoodsRepository>();
             var goods = await membershipGoodsRepo.FindAsync(lazyModel.MembershipGoodsId, cancellationToken);
@@ -165,7 +167,7 @@ public static class PaymentController
             }
             // 自有二维码页面在用户扫码后调用此接口获取支付信息，调用即视为已扫码
             var paymentMessageQueue = context.RequestServices.GetRequiredService<IPaymentMessageQueueService>();
-            await paymentMessageQueue.PushPaymentScanned(new PaymentScannedInfo(orderId, paymentType));
+            await paymentMessageQueue.PushPaymentScanned(new PaymentScannedInfo(orderId, userId, paymentType));
             switch (method.PaymentMethod)
             {
                 case PaymentMethod.Online:

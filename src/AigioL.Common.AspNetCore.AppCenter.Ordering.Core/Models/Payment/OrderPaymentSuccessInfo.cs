@@ -9,10 +9,12 @@ namespace AigioL.Common.AspNetCore.AppCenter.Ordering.Models.Payment;
 /// <param name="PaymentPlatformOrderNumber">支付平台的订单号/交易号</param>
 /// <param name="AmountReceived">实收金额</param>
 /// <param name="PaymentTime">支付时间</param>
+/// <param name="UserId">用户 Id</param>
 public partial record OrderPaymentSuccessInfo(
     Guid PaymentId,
     string OrderNumber,
     PaymentType PaymentPlatform,
     string PaymentPlatformOrderNumber,
     decimal AmountReceived,
-    DateTimeOffset PaymentTime);
+    DateTimeOffset PaymentTime,
+    Guid UserId);
