@@ -74,6 +74,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Models\OrderPayInfoModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Models\OrderStatus.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Models\OrderType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Models\OrderPromotionFlags.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Models\Payment\OrderPaymentSuccessInfo.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Models\Payment\OrderRefundMessage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Models\Payment\OrderRefundSuccessInfo.cs" />

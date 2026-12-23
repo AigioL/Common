@@ -17,7 +17,7 @@ namespace AigioL.Common.AspNetCore.AdminCenter.Controllers.Membership;
 /// </summary>
 public static partial class MembershipBusinessOrderController
 {
-    const string ControllerName = ControllerConstants.MembershipBusinessOrder;
+    const string ControllerName = ControllerConstants.Order;
 
     public static void MapMembershipBusinessOrder(
         this IEndpointRouteBuilder b,

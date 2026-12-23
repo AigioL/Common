@@ -1,4 +1,5 @@
 using AigioL.Common.AspNetCore.AppCenter.Basic.Models;
+using AigioL.Common.AspNetCore.AppCenter.Constants;
 using AigioL.Common.AspNetCore.AppCenter.Models;
 using AigioL.Common.AspNetCore.AppCenter.Services.Abstractions;
 using AigioL.Common.EntityFrameworkCore.Extensions;
@@ -262,6 +263,7 @@ partial class KeyValuePairRepository<TDbContext> // 管理后台
         // 清除内存缓存
         await connection.GetDatabase().HashDeleteAsync(CacheKey, key);
         await cache.RemoveAsync(key, CancellationToken.None);
+        await CacheKeys.ClearDesktopHomePageCacheAsync(cache);
     }
 }
 

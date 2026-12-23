@@ -7,6 +7,7 @@ using AigioL.Common.AspNetCore.AppCenter.Ordering.Repositories.Abstractions.Memb
 using AigioL.Common.AspNetCore.AppCenter.Ordering.Services.Abstractions.Membership;
 using AigioL.Common.AspNetCore.AppCenter.Payment.Models;
 using AigioL.Common.AspNetCore.AppCenter.Services.Abstractions;
+using GameTrainer.Repositories.Abstractions;
 using AigioL.Common.Models;
 using MemoryPack;
 using Microsoft.AspNetCore.Mvc;
@@ -36,9 +37,10 @@ public static class MembershipController
         }).WithDescription("获取会员商品列表");
         routeGroup.MapPost("create/good/{goodId}/{channelPackageId?}", async (HttpContext context,
             [FromRoute] string goodId,
-            [FromRoute] string? channelPackageId) =>
+            [FromRoute] string? channelPackageId,
+            [FromQuery] string? limitedTimeActivityId = null) =>
         {
-            var r = await CreateOrderAsync(context, goodId, channelPackageId);
+            var r = await CreateOrderAsync(context, goodId, channelPackageId, limitedTimeActivityId);
             r.SetHttpContext(context);
             return r;
         }).WithDescription("根据会员商品创建会员订单");
@@ -55,11 +57,21 @@ public static class MembershipController
 
     static async Task<ApiRsp<string?>> CreateOrderAsync(HttpContext context,
         string goodId,
-        string? channelPackageId)
+        string? channelPackageId,
+        string? limitedTimeActivityId)
     {
         if (!ShortGuid.TryParse(goodId, out Guid goodIdG) || goodIdG == default)
         {
             return ApiRspCode.BadRequest;
+        }
+        Guid? limitedTimeActivityIdGN = null;
+        if (!string.IsNullOrWhiteSpace(limitedTimeActivityId))
+        {
+            if (!ShortGuid.TryParse(limitedTimeActivityId, out Guid limitedTimeActivityIdG) || limitedTimeActivityIdG == default)
+            {
+                return ApiRspCode.BadRequest;
+            }
+            limitedTimeActivityIdGN = limitedTimeActivityIdG;
         }
         Guid? channelPackageIdGN = null;
         if (channelPackageId != null)
@@ -88,10 +100,11 @@ public static class MembershipController
         var repo = context.RequestServices.GetRequiredService<IMembershipGoodsRepository>();
         var conn = context.RequestServices.GetRequiredService<IConnectionMultiplexer>();
         var userMembershipService = context.RequestServices.GetRequiredService<IUserMembershipService>();
+        var activityRepo = context.RequestServices.GetRequiredService<ILimitedTimeActivityRepository>();
         var r = await CreateOrderCoreAsync(
             logger, conn, repo,
-            userMembershipService, userId, goodIdG,
-            channelPackageIdGN);
+            userMembershipService, activityRepo, userId, goodIdG,
+            channelPackageIdGN, limitedTimeActivityIdGN, context.RequestAborted);
         return r;
     }
 
@@ -100,13 +113,16 @@ public static class MembershipController
         IConnectionMultiplexer conn,
         IMembershipGoodsRepository repo,
         IUserMembershipService userMembershipService,
+        ILimitedTimeActivityRepository activityRepo,
 #if USE_NUM_UID
         long userId,
 #else
         Guid userId,
 #endif
         Guid membershipGoodsId,
-        Guid? channelPackageId)
+        Guid? channelPackageId,
+        Guid? limitedTimeActivityId = null,
+        CancellationToken cancellationToken = default)
     {
         var lockKey = CacheKeys.GetUserRechargeOperationLockKey(userId);
         var r = await conn.LockHandleAsync(lockKey, HandleCoreAsync, errorHandle: ErrorHandleAsync);
@@ -129,9 +145,22 @@ public static class MembershipController
                 return ApiRsp.Fail<string>("充值商品未找到");
             }
 
-            if (!goods.Enable)
+            if (!goods.Enable && !goods.CanPurchase)
             {
                 return ApiRsp.Fail<string>("商品已下架");
+            }
+
+            if (limitedTimeActivityId.HasValue)
+            {
+                var (activity, error) = await activityRepo.ValidateParticipationAsync(
+                    limitedTimeActivityId.Value,
+                    membershipGoodsId,
+                    userId,
+                    cancellationToken);
+                if (activity == null)
+                {
+                    return ApiRsp.Fail<string>(error ?? "参与活动失败");
+                }
             }
 
             // 直接创建订单
@@ -157,6 +186,7 @@ public static class MembershipController
                     UserId = userId,
                     MembershipGoodsId = membershipGoodsId,
                     ChannelPackageId = channelPackageId,
+                    LimitedTimeActivityId = limitedTimeActivityId,
                 };
                 var database = conn.GetDatabase(CacheKeys.RedisMessagingDb);
                 var lazyModelValue = MemoryPackSerializer.Serialize(lazyModel);

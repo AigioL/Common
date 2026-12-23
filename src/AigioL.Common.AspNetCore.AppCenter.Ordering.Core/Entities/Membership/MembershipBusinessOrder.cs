@@ -177,10 +177,24 @@ public partial class MembershipBusinessOrder :
     [Comment("绑定的合作伙伴用户 Id")]
     public Guid? BindPCUserId { get; set; }
 
+    /// <summary>
+    /// 限时活动 Id
+    /// </summary>
+    [Comment("限时活动 Id")]
+    public Guid? LimitedTimeActivityId { get; set; }
+
+    /// <summary>
+    /// 订单优惠标识
+    /// </summary>
+    [Comment("订单优惠标识")]
+    public OrderPromotionFlags PromotionFlags { get; set; }
+
     public sealed class EntityTypeConfiguration : IEntityTypeConfiguration<MembershipBusinessOrder>
     {
         public void Configure(EntityTypeBuilder<MembershipBusinessOrder> builder)
         {
+            builder.HasIndex(x => x.LimitedTimeActivityId);
+
             builder.HasOne(o => o.User)
                 .WithMany(m => m.MembershipBusinessOrders)
                 .HasForeignKey(f => f.UserId)

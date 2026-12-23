@@ -30,7 +30,7 @@ sealed partial class MembershipGoodsRepository<TDbContext> :
         var query = db.MembershipGoods
             .AsNoTrackingWithIdentityResolution()
             .Include(x => x.MerchantDeductionAgreementConfigurations)
-            .Where(x => x.Enable)
+            .Where(x => x.Enable || x.CanPurchase)
             .OrderBy(x => x.Sort)
             .ThenByDescending(x => x.Price)
             .Select(ProjectToMapper.MembershipGoodsModelExpr);
@@ -167,6 +167,8 @@ partial class MembershipGoodsRepository<TDbContext> // 管理后台
           .ToListAsync(cancellationToken);
 
         mapper.Map(model, entity);
+        entity.Enable = model.Enable;
+        entity.CanPurchase = model.Enable || model.CanPurchase;
         entity.OperatorUserId = operatorUserId;
         entity.MerchantDeductionAgreementConfigurations = configurations;
 
@@ -182,6 +184,8 @@ partial class MembershipGoodsRepository<TDbContext> // 管理后台
         var mapper = serviceProvider.GetRequiredService<IMapper>();
         var entity = mapper.Map<MembershipGoods>(model);
         entity.Id = default;
+        entity.Enable = model.Enable;
+        entity.CanPurchase = model.Enable || model.CanPurchase;
         entity.CreateUserId = createUserId;
 
         var configurations = await db.MerchantDeductionAgreementConfigurations
@@ -201,6 +205,7 @@ partial class MembershipGoodsRepository<TDbContext> // 管理后台
             .Where(x => x.Enable != enable && x.Id == goodsId);
         var r = await query.ExecuteUpdateAsync(e =>
             e.SetProperty(s => s.Enable, enable)
+            .SetProperty(s => s.CanPurchase, enable)
             .SetProperty(s => s.OperatorUserId, operatorUserId));
         return r;
     }

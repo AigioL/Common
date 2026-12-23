@@ -1,11 +1,13 @@
 using AigioL.Common.AspNetCore.AdminCenter.Constants;
 using AigioL.Common.AspNetCore.AdminCenter.Models;
+using AigioL.Common.AspNetCore.AppCenter.Constants;
 using AigioL.Common.AspNetCore.AppCenter.Models.Komaasharus;
 using AigioL.Common.AspNetCore.AppCenter.Models.Komaasharus.Summaries;
 using AigioL.Common.AspNetCore.AppCenter.Repositories.Komaasharus.Abstractions;
 using AigioL.Common.Primitives.Models;
 using AigioL.Common.Primitives.Models.Abstractions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Distributed;
 using System.Diagnostics.CodeAnalysis;
 using AddOrEditM = AigioL.Common.AspNetCore.AppCenter.Models.Komaasharus.KomaasharuEdit;
 using TableItemM = AigioL.Common.AspNetCore.AppCenter.Models.Komaasharus.KomaasharuTableItem;
@@ -66,6 +68,11 @@ public static partial class KomaasharuController
             var userId = context.GetBMUserId();
             var advertisementRepo = context.RequestServices.GetRequiredService<IKomaasharuRepository>();
             BMApiRsp r = await advertisementRepo.InsertAsync(userId, model, context.RequestAborted);
+            if (r.IsSuccess)
+            {
+                var cache = context.RequestServices.GetRequiredService<IDistributedCache>();
+                await CacheKeys.ClearDesktopHomePageCacheAsync(cache);
+            }
             return r;
         }).PermissionFilter(ControllerName, BMButtonType.Add)
         .WithDescription("新增广告项");
@@ -81,6 +88,11 @@ public static partial class KomaasharuController
             var userId = context.GetBMUserId();
             var advertisementRepo = context.RequestServices.GetRequiredService<IKomaasharuRepository>();
             BMApiRsp r = await advertisementRepo.UpdateAsync(userId, model, context.RequestAborted);
+            if (r.IsSuccess)
+            {
+                var cache = context.RequestServices.GetRequiredService<IDistributedCache>();
+                await CacheKeys.ClearDesktopHomePageCacheAsync(cache);
+            }
             return r;
         }).PermissionFilter(ControllerName, BMButtonType.Edit)
         .WithDescription("修改广告项");
@@ -90,6 +102,11 @@ public static partial class KomaasharuController
         {
             var advertisementRepo = context.RequestServices.GetRequiredService<IKomaasharuRepository>();
             var rowCount = await advertisementRepo.DeleteAsync(id);
+            if (rowCount > 0)
+            {
+                var cache = context.RequestServices.GetRequiredService<IDistributedCache>();
+                await CacheKeys.ClearDesktopHomePageCacheAsync(cache);
+            }
             BMApiRsp<bool> r = BMApiRsp.OkBoolean(rowCount > 0);
             return r;
         }).PermissionFilter(ControllerName, BMButtonType.Delete)
@@ -101,6 +118,11 @@ public static partial class KomaasharuController
         {
             var advertisementRepo = context.RequestServices.GetRequiredService<IKomaasharuRepository>();
             var rowCount = await advertisementRepo.SetDisableAsync(id, disable);
+            if (rowCount > 0)
+            {
+                var cache = context.RequestServices.GetRequiredService<IDistributedCache>();
+                await CacheKeys.ClearDesktopHomePageCacheAsync(cache);
+            }
             BMApiRsp<bool> r = BMApiRsp.OkBoolean(rowCount > 0);
             return r;
         }).PermissionFilter(ControllerName, BMButtonType.Edit)

@@ -30,6 +30,11 @@ public class OrderItemInfoModel
     public int BusinessType { get; set; }
 
     /// <summary>
+    /// 订单优惠活动标识
+    /// </summary>
+    public OrderPromotionFlags Promotions { get; set; }
+
+    /// <summary>
     /// 应收金额
     /// </summary>
     public decimal AmountReceivable { get; set; }

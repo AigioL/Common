@@ -1,3 +1,6 @@
+using AigioL.Common.Primitives.Models;
+using Microsoft.Extensions.Caching.Distributed;
+
 namespace AigioL.Common.AspNetCore.AppCenter.Constants;
 
 /// <summary>
@@ -44,6 +47,25 @@ public static partial class CacheKeys
     /// </summary>
     public const string AdvertisementCacheKey =
         "AdvertisementCache";
+
+    /// <summary>
+    /// 桌面客户端首页聚合缓存
+    /// </summary>
+    public const string DesktopHomePageCacheKey =
+        "DesktopHomePageCache";
+
+    public static string GetDesktopHomePageCacheKey(DevicePlatform2 platform) =>
+        $"{DesktopHomePageCacheKey}:{platform}";
+
+    public static async Task ClearDesktopHomePageCacheAsync(
+        IDistributedCache cache,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var platform in Enum.GetValues<DevicePlatform2>())
+        {
+            await cache.RemoveAsync(GetDesktopHomePageCacheKey(platform), cancellationToken);
+        }
+    }
 
     /// <summary>
     /// 用户充值操作并发锁

@@ -45,11 +45,15 @@ public partial interface IServerPublishCommand : ICommand
         };
         var config = new Option<string>("--config", "--c")
         {
-            Description = "Debug 或 Release(r、re、rel)",
+            Description = "Debug(d、de、deb) 或 Release(r、re、rel)",
+        };
+        var debug = new Option<bool>("--debug")
+        {
+            Description = "以 Debug 配置发布，并设置 ASPNETCORE_ENVIRONMENT=Development",
         };
         var command = new Command(CommandName, "服务端发布命令")
         {
-            no_err, push_name, input, push_domain, push_only, tag_ver, config,
+            no_err, push_name, input, push_domain, push_only, tag_ver, config, debug,
         };
         command.SetAction(parseResult => Handler(
             parseResult.GetValue(no_err),
@@ -58,7 +62,8 @@ public partial interface IServerPublishCommand : ICommand
             parseResult.GetValue(push_domain),
             parseResult.GetValue(push_only),
             parseResult.GetValue(tag_ver),
-            parseResult.GetValue(config)
+            parseResult.GetValue(config),
+            parseResult.GetValue(debug)
         ));
         return command;
     }
@@ -67,7 +72,7 @@ public partial interface IServerPublishCommand : ICommand
 
     private static readonly char[] separator = [',', '，', '\\', '、', '|'];
 
-    static async Task<int> Handler(bool no_err, string? push_name, string? input, string? push_domain, bool push_only, string? tag_ver, string? config)
+    static async Task<int> Handler(bool no_err, string? push_name, string? input, string? push_domain, bool push_only, string? tag_ver, string? config, bool debug)
     {
         errors = new();
         int exitCode = 0;
@@ -80,6 +85,11 @@ public partial interface IServerPublishCommand : ICommand
             {
                 cts.Cancel();
             };
+
+            if (debug)
+            {
+                config = "Debug";
+            }
 
             await HandlerCore(push_name, input, push_domain, push_only, tag_ver, config, cts.Token);
         }
@@ -375,7 +385,7 @@ public partial interface IServerPublishCommand : ICommand
                     {
                         Directory.CreateDirectory(dockerfileTempDirPath);
                         dockerfilePath = Path.Combine(dockerfileTempDirPath, "Dockerfile");
-                        var dockerfileText = GetDockerfile(proj.ProjectName);
+                        var dockerfileText = GetDockerfile(proj.ProjectName, config);
                         File.WriteAllText(dockerfilePath, dockerfileText);
                     }
                     ProcessStartInfo psi = new()
@@ -593,6 +603,7 @@ EXPOSE 8081
 # 此阶段在生产中使用，或在常规模式下从 VS 运行时使用(在不使用调试配置时为默认值)
 FROM base AS final
 WORKDIR /app
+[Environment]
 COPY ["./src/artifacts/publish/[ProjectName]/output*", "/app"]
 ENTRYPOINT ["dotnet", "[ProjectName].dll"]
 """;
@@ -611,11 +622,15 @@ publish -c {0} {1} --nologo -v q /property:WarningLevel=0 -p:AnalysisLevel=none 
         return r;
     }
 
-    static string GetDockerfile(string projName)
+    static string GetDockerfile(string projName, string config)
     {
+        var environment = string.Equals(config, "Debug", StringComparison.OrdinalIgnoreCase)
+            ? "ENV ASPNETCORE_ENVIRONMENT=Development"
+            : string.Empty;
         var r = dockerfile_content_jit_template
             .Replace("[ProjectName]", projName)
-            .Replace("[DotNetVersion]", $"{Environment.Version.Major}.{Environment.Version.Minor}");
+            .Replace("[DotNetVersion]", $"{Environment.Version.Major}.{Environment.Version.Minor}")
+            .Replace("[Environment]", environment);
         return r;
     }
 }

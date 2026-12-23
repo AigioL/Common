@@ -25,7 +25,9 @@ public interface IUserMembershipService
         MembershipGoods goods,
         Guid? channelPackageId,
         string? orderId = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? limitedTimeActivityId = null,
+        OrderPromotionFlags promotionFlags = OrderPromotionFlags.None);
 
     /// <summary>
     /// 使用 CDKey 兑换会员

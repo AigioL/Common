@@ -119,7 +119,7 @@ public static class MembershipController
                 return "充值商品类型未找到 或充值类型不匹配";
             }
 
-            if (!goods.Enable)
+            if (!goods.Enable && !goods.CanPurchase)
             {
                 return "商品已下架";
             }

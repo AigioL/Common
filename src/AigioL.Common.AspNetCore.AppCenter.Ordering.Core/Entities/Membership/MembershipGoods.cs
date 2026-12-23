@@ -94,6 +94,12 @@ public partial class MembershipGoods :
     [Comment("是否上架")]
     public bool Enable { get; set; }
 
+    /// <summary>
+    /// 是否可购买（上架商品默认可购买，下架后可单独设置是否可购买）
+    /// </summary>
+    [Comment("是否可购买")]
+    public bool CanPurchase { get; set; }
+
     /// <inheritdoc/>
     [Comment("排序")]
     public long Sort { get; set; }

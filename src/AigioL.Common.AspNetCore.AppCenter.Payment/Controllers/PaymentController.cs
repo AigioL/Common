@@ -8,7 +8,9 @@ using AigioL.Common.AspNetCore.AppCenter.Ordering.Services.Abstractions.Membersh
 using AigioL.Common.AspNetCore.AppCenter.Payment.Models;
 using AigioL.Common.AspNetCore.AppCenter.Payment.Models.Abstractions;
 using AigioL.Common.AspNetCore.AppCenter.Payment.Services.Abstractions;
+using AigioL.Common.AspNetCore.AppCenter.Ordering.Models;
 using AigioL.Common.Models;
+using GameTrainer.Repositories.Abstractions;
 using MemoryPack;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -143,7 +145,33 @@ public static class PaymentController
             {
                 return ApiRspCode.NotFound;
             }
-            var orderId2 = await userMembershipService.CreateMembershipOrderAsync(lazyModel.UserId, goods, lazyModel.ChannelPackageId, orderId, cancellationToken);
+            if (!goods.Enable && !goods.CanPurchase)
+            {
+                return "商品已下架";
+            }
+            var promotionFlags = OrderPromotionFlags.None;
+            if (lazyModel.LimitedTimeActivityId.HasValue)
+            {
+                var activityRepo = context.RequestServices.GetRequiredService<ILimitedTimeActivityRepository>();
+                var (activity, error) = await activityRepo.ValidateParticipationAsync(
+                    lazyModel.LimitedTimeActivityId.Value,
+                    goods.Id,
+                    lazyModel.UserId,
+                    cancellationToken);
+                if (activity == null)
+                {
+                    return error ?? "参与活动失败";
+                }
+                promotionFlags = activity.Type;
+            }
+            var orderId2 = await userMembershipService.CreateMembershipOrderAsync(
+                lazyModel.UserId,
+                goods,
+                lazyModel.ChannelPackageId,
+                orderId: orderId,
+                cancellationToken: cancellationToken,
+                limitedTimeActivityId: lazyModel.LimitedTimeActivityId,
+                promotionFlags: promotionFlags);
             if (string.IsNullOrWhiteSpace(orderId2))
             {
                 return ApiRspCode.NotFound;
@@ -168,6 +196,13 @@ public static class PaymentController
             // 自有二维码页面在用户扫码后调用此接口获取支付信息，调用即视为已扫码
             var paymentMessageQueue = context.RequestServices.GetRequiredService<IPaymentMessageQueueService>();
             await paymentMessageQueue.PushPaymentScanned(new PaymentScannedInfo(orderId, userId, paymentType));
+#if DEBUG
+            // DEBUG 模式直接创建订单返回，不调用支付宝/微信支付
+            return new PubPayState()
+            {
+                IsSuccess = true,
+            };
+#else
             switch (method.PaymentMethod)
             {
                 case PaymentMethod.Online:
@@ -229,6 +264,7 @@ public static class PaymentController
                 default:
                     return ApiRspCode.NotFound;
             }
+#endif
         }
         else
         {

@@ -97,6 +97,16 @@ public sealed partial class MembershipBusinessOrderTableItem : IReadOnlyId<Guid>
     public Guid? ProductKeyRecordId { get; set; }
 
     /// <summary>
+    /// 限时活动 Id
+    /// </summary>
+    public Guid? LimitedTimeActivityId { get; set; }
+
+    /// <summary>
+    /// 订单优惠标识
+    /// </summary>
+    public OrderPromotionFlags PromotionFlags { get; set; }
+
+    /// <summary>
     /// 备注
     /// </summary>
     public string? Note { get; set; }

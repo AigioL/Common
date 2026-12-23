@@ -37,7 +37,9 @@ sealed partial class UserMembershipService(
         MembershipGoods goods,
         Guid? channelPackageId,
         string? orderId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? limitedTimeActivityId = null,
+        OrderPromotionFlags promotionFlags = OrderPromotionFlags.None)
     {
         // 检查是否使用过首次优惠，使用过则按商品当前正常价格计算
         var amountReceivable = await GetAmountReceivable(userId, goods, cancellationToken);
@@ -61,6 +63,8 @@ sealed partial class UserMembershipService(
             BusinessSource = MembershipBusinessSource.普通订单,
             ChannelPackageId = channelPackageId,
             BindPCUserId = bindPcUserId,
+            LimitedTimeActivityId = limitedTimeActivityId,
+            PromotionFlags = promotionFlags,
         };
 
         var result = await membershipBusinessOrderRepo.CreateBusinessOrder(membershipOrder, orderId: orderId);

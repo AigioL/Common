@@ -15,4 +15,7 @@ public sealed partial record class LazyCreateMembershipOrderModel
 
     [global::MemoryPack.MemoryPackOrder(2)]
     public Guid? ChannelPackageId { get; set; }
+
+    [global::MemoryPack.MemoryPackOrder(3)]
+    public Guid? LimitedTimeActivityId { get; set; }
 }

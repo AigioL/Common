@@ -1,6 +1,7 @@
 using AigioL.Common.AspNetCore.AppCenter.Models;
 using AigioL.Common.AspNetCore.AppCenter.Ordering.Data.Abstractions;
 using AigioL.Common.AspNetCore.AppCenter.Ordering.Entities;
+using AigioL.Common.AspNetCore.AppCenter.Ordering.Entities.Membership;
 using AigioL.Common.AspNetCore.AppCenter.Ordering.Models;
 using AigioL.Common.AspNetCore.AppCenter.Ordering.Models.Payment;
 using AigioL.Common.AspNetCore.AppCenter.Ordering.Repositories.Abstractions;
@@ -126,9 +127,7 @@ sealed partial class OrderRepository<TDbContext> :
     {
         IQueryable<Order> query = db.Orders
             .AsNoTrackingWithIdentityResolution()
-            .Where(x => x.UserId == userId)
-            .OrderByDescending(x => x.CreateTime)
-            .ThenBy(x => x.Id);
+            .Where(x => x.UserId == userId);
 
         if (status is { Length: > 0 })
         {
@@ -161,8 +160,24 @@ sealed partial class OrderRepository<TDbContext> :
                 query = query.Where(x => x.CreateTime < createTime[1]);
         }
 
-        var r = await query
-            .Select(ProjectToMapper.OrderItemInfoModelExpr)
+        var r = await (from order in query
+                       join businessOrder in db.Set<MembershipBusinessOrder>().AsNoTracking()
+                           on order.BusinessOrderId equals businessOrder.Id into businessOrders
+                       from businessOrder in businessOrders.DefaultIfEmpty()
+                       orderby order.CreateTime descending, order.Id
+                       select new OrderItemInfoModel
+                       {
+                           Id = order.Id,
+                           OrderNumber = order.Id,
+                           Status = order.Status,
+                           Timeout = order.Timeout,
+                           PaymentTime = order.PaymentTime,
+                           BusinessType = order.BusinessTypeId,
+                           Promotions = businessOrder != null ? businessOrder.PromotionFlags : OrderPromotionFlags.None,
+                           AmountReceivable = order.AmountReceivable,
+                           Note = order.Note,
+                           CreateTime = order.CreateTime,
+                       })
             .PagingAsync(current, pageSize, cancellationToken);
         return r;
     }
@@ -355,19 +370,6 @@ file static class ProjectToMapper
         BusinessType = it.BusinessTypeId,
         Note = it.Note,
         Status = it.Status,
-        CreateTime = it.CreateTime,
-    };
-
-    internal static readonly Expression<Func<Order, OrderItemInfoModel>> OrderItemInfoModelExpr = it => new()
-    {
-        Id = it.Id,
-        OrderNumber = it.Id,
-        Status = it.Status,
-        Timeout = it.Timeout,
-        PaymentTime = it.PaymentTime,
-        BusinessType = it.BusinessTypeId,
-        AmountReceivable = it.AmountReceivable,
-        Note = it.Note,
         CreateTime = it.CreateTime,
     };
 }
