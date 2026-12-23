@@ -149,6 +149,11 @@ public static class PaymentController
             {
                 return "商品已下架";
             }
+            var sourceError = goods.ValidateOrderSource(lazyModel.LimitedTimeActivityId);
+            if (sourceError != null)
+            {
+                return sourceError;
+            }
             var promotionFlags = OrderPromotionFlags.None;
             if (lazyModel.LimitedTimeActivityId.HasValue)
             {

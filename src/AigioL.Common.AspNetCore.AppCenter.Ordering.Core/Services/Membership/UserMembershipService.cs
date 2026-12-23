@@ -103,6 +103,12 @@ sealed partial class UserMembershipService(
         (Guid bindPCUserId, TimeSpan? bindPCUserExpirePeriod)? bindPCUser = null,
         CancellationToken cancellationToken = default)
     {
+        var sourceError = goods.ValidateOrderSource(null);
+        if (sourceError != null)
+        {
+            return sourceError;
+        }
+
         // 检查是否使用过首次优惠，使用过则按商品当前正常价格计算
         var amountReceivable = await GetAmountReceivable(userId, goods, cancellationToken);
 

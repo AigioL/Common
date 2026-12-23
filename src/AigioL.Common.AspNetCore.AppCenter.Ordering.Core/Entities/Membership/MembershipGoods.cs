@@ -100,6 +100,20 @@ public partial class MembershipGoods :
     [Comment("是否可购买")]
     public bool CanPurchase { get; set; }
 
+    /// <summary>
+    /// 是否必须通过下单来源购买（目前支持限时活动）
+    /// </summary>
+    [Comment("是否必须通过下单来源购买")]
+    public bool RequireOrderSource { get; set; }
+
+    /// <summary>
+    /// 检查是否提供了所需的下单来源；活动有效性需另行校验。
+    /// </summary>
+    public string? ValidateOrderSource(Guid? limitedTimeActivityId)
+        => RequireOrderSource && (!limitedTimeActivityId.HasValue || limitedTimeActivityId.Value == Guid.Empty)
+            ? "该商品必须通过活动下单"
+            : null;
+
     /// <inheritdoc/>
     [Comment("排序")]
     public long Sort { get; set; }

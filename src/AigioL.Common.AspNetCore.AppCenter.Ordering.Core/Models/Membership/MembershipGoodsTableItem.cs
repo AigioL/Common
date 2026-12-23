@@ -63,6 +63,11 @@ public sealed partial class MembershipGoodsTableItem : IReadOnlyId<Guid>, ICreat
     public bool CanPurchase { get; set; }
 
     /// <summary>
+    /// 是否必须通过下单来源购买
+    /// </summary>
+    public bool RequireOrderSource { get; set; }
+
+    /// <summary>
     /// 排序
     /// </summary>
     public long Sort { get; set; }
@@ -163,6 +168,11 @@ public sealed partial class AddOrEditMembershipGoodsModel : IReadOnlyId<Guid>
     /// 是否可购买（上架商品默认可购买，下架后可单独设置是否可购买）
     /// </summary>
     public bool CanPurchase { get; set; }
+
+    /// <summary>
+    /// 是否必须通过下单来源购买；更新时未传入则保留原设置
+    /// </summary>
+    public bool? RequireOrderSource { get; set; }
 
     /// <summary>
     /// 排序

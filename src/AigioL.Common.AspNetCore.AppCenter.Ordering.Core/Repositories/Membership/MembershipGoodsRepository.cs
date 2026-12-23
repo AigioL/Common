@@ -169,6 +169,7 @@ partial class MembershipGoodsRepository<TDbContext> // 管理后台
         mapper.Map(model, entity);
         entity.Enable = model.Enable;
         entity.CanPurchase = model.Enable || model.CanPurchase;
+        entity.RequireOrderSource = model.RequireOrderSource ?? entity.RequireOrderSource;
         entity.OperatorUserId = operatorUserId;
         entity.MerchantDeductionAgreementConfigurations = configurations;
 
@@ -186,6 +187,7 @@ partial class MembershipGoodsRepository<TDbContext> // 管理后台
         entity.Id = default;
         entity.Enable = model.Enable;
         entity.CanPurchase = model.Enable || model.CanPurchase;
+        entity.RequireOrderSource = model.RequireOrderSource ?? false;
         entity.CreateUserId = createUserId;
 
         var configurations = await db.MerchantDeductionAgreementConfigurations

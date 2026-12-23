@@ -26,7 +26,8 @@ public static partial class ProfileExtensions
             .ForMember(d => d.OperatorUser, opt => opt.MapFrom(s => s.OperatorUser == null ? default : s.OperatorUser.NickName))
             .ForMember(d => d.PCUser, opt => opt.MapFrom(s => s.PCUser == null ? default : s.PCUser.NickName ?? s.PCUser.UserName));
 
-        p.CreateMap<AddOrEditMembershipGoodsModel, MembershipGoods>();
+        p.CreateMap<AddOrEditMembershipGoodsModel, MembershipGoods>()
+            .ForMember(d => d.RequireOrderSource, opt => opt.Ignore());
         p.CreateMap<MembershipGoods, AddOrEditMembershipGoodsModel>()
             .ForMember(d => d.Configurations, opt => opt.MapFrom(s => s.MerchantDeductionAgreementConfigurations != null ? s.MerchantDeductionAgreementConfigurations.Select(s => s.Id).ToList() : new()));
 

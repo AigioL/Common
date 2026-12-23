@@ -150,6 +150,12 @@ public static class MembershipController
                 return ApiRsp.Fail<string>("商品已下架");
             }
 
+            var sourceError = goods.ValidateOrderSource(limitedTimeActivityId);
+            if (sourceError != null)
+            {
+                return ApiRsp.Fail<string>(sourceError);
+            }
+
             if (limitedTimeActivityId.HasValue)
             {
                 var (activity, error) = await activityRepo.ValidateParticipationAsync(

@@ -52,7 +52,7 @@ public static partial class CacheKeys
     /// 桌面客户端首页聚合缓存
     /// </summary>
     public const string DesktopHomePageCacheKey =
-        "DesktopHomePageCache";
+        "DesktopHomePageCacheV2";
 
     public static string GetDesktopHomePageCacheKey(DevicePlatform2 platform) =>
         $"{DesktopHomePageCacheKey}:{platform}";
