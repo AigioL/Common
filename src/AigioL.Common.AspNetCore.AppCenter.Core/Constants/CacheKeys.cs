@@ -78,6 +78,11 @@ public static partial class CacheKeys
     #region HashKey
 
     /// <summary>
+    /// 短信验证码 IP 黑名单
+    /// </summary>
+    public const string SmsIpBlacklistHashKey = "SmsIpBlacklistHashKey";
+
+    /// <summary>
     /// 广告图片地址 HashKey
     /// </summary>
     public const string AdvertisementImagesHashKey =
