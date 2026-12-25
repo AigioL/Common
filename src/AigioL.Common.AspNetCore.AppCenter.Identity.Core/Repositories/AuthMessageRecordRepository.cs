@@ -44,8 +44,15 @@ sealed partial class AuthMessageRecordRepository<TDbContext> :
         var type_ = type ?? GetDefaultAuthMessageType();
 
         var lastEffectiveRecord = await GetMostRecentVerificationCodeWithoutChecksumAndMoDiscard(type_, phoneNumberOrEmail, phoneNumberRegionCode, useType);
-        if (lastEffectiveRecord == null || lastEffectiveRecord.Content != message)
+        if (lastEffectiveRecord == null) return null;
+        if (lastEffectiveRecord.Content != message)
         {
+            if (lastEffectiveRecord.CheckFailuresCount < SMSConstants.MaxCheckFailuresCount)
+                lastEffectiveRecord.CheckFailuresCount++;
+            if (lastEffectiveRecord.CheckFailuresCount >= SMSConstants.MaxCheckFailuresCount)
+                lastEffectiveRecord.Abandoned = true;
+
+            await db.SaveChangesAsync();
             return null;
         }
         // ↑ 上一条有效纪录不存在或者验证码值不相同，返回null

@@ -121,7 +121,6 @@ public sealed partial class SecurityKeyMiddleware<[DynamicallyAccessedMembers(Dy
                                 return;
                             }
                         }
-
                         switch (serializableImplType)
                         {
                             case SerializableImplType.SystemTextJson:

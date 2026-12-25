@@ -1,13 +1,16 @@
 using AigioL.Common.AspNetCore.AdminCenter.Models;
+using AigioL.Common.AspNetCore.AppCenter.Constants;
 using AigioL.Common.AspNetCore.AppCenter.Entities;
 using AigioL.Common.AspNetCore.AppCenter.Helpers.Sms;
 using AigioL.Common.AspNetCore.AppCenter.Identity.Services.Abstractions;
 using AigioL.Common.AspNetCore.AppCenter.Models;
 using AigioL.Common.AspNetCore.AppCenter.Models.Abstractions;
 using AigioL.Common.AspNetCore.PartnerCenter.Entities;
+using AigioL.Common.Models;
 using AigioL.Common.Primitives.Columns;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
@@ -24,6 +27,18 @@ static partial class VerificationCodesController
         b.MapPost("sms/send", async (HttpContext context,
              [FromBody] string[] args) =>
         {
+            var address = context.Connection.RemoteIpAddress;
+            if (address != null)
+            {
+                if (address.IsIPv4MappedToIPv6)
+                    address = address.MapToIPv4();
+                var connection = context.RequestServices.GetRequiredService<IConnectionMultiplexer>();
+                if (await connection.GetDatabase(CacheKeys.RedisHashDataDb)
+                    .HashExistsAsync(CacheKeys.SmsIpBlacklistHashKey, address.ToString()))
+                {
+                    return ApiRsp.Ok(true);
+                }
+            }
             var r = await SendSmsAsync<TAppSettings>(context, args);
             return r.SetHttpContext(context);
         }).WithDescription("合作伙伴后台用户发送短信验证码")
