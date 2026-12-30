@@ -23,7 +23,7 @@ namespace AigioL.Common.AspNetCore.AdminCenter.Controllers.Infrastructure;
 /// </summary>
 public static partial class BMLoginController
 {
-    const string QQTagName = "BM";
+    const string QQTagName = "BMLoginError";
     public static void MapBMLogin<TUser>(
         this IEndpointRouteBuilder b,
         [StringSyntax("Route")] string pattern = "bm/login",
@@ -66,14 +66,12 @@ public static partial class BMLoginController
     {
         if (args.Length < 2)
         {
-            await qqBotNotificationService.SendTextAsync($"登录失败 参数长度错误 {args.Length}", QQTagName, context.RequestAborted);
             return HttpStatusCode.BadRequest;
         }
 
         var ip = context.Connection.RemoteIpAddress?.ToString();
         if (string.IsNullOrWhiteSpace(ip))
         {
-            await qqBotNotificationService.SendTextAsync("未知的 IP 地址", QQTagName, context.RequestAborted);
             return "未知的 IP 地址";
         }
 
@@ -89,7 +87,6 @@ public static partial class BMLoginController
         var ipAccessFailedCount = ipAccessFailedCountB == null ? 0 : BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountB);
         if (ipAccessFailedCount >= MaxIpAccessFailedCount)
         {
-            await qqBotNotificationService.SendTextAsync($"IP:{ip} 触发频率限制", QQTagName, context.RequestAborted);
             return HttpStatusCode.TooManyRequests;
         }
 
@@ -109,6 +106,12 @@ public static partial class BMLoginController
             {
                 AbsoluteExpirationRelativeToNow = options.Lockout.DefaultLockoutTimeSpan,
             }, CancellationToken.None);
+            //防止刷屏
+            if (BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountS) >= MaxIpAccessFailedCount)
+            {
+                await qqBotNotificationService.SendTextAsync($"IP:{ip} 触发频率限制", QQTagName, context.RequestAborted);
+                return HttpStatusCode.TooManyRequests;
+            }
         }
 
         return result;

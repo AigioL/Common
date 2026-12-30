@@ -21,6 +21,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using R = AigioL.Common.AspNetCore.AppCenter.Identity.UI.Properties.Resources;
 using GameTrainer.Services.Notification;
+using AigioL.Common.SmsSender.Services.Helpers;
 
 namespace AigioL.Common.AspNetCore.PartnerCenter.Controllers.Infrastructure;
 
@@ -29,7 +30,7 @@ namespace AigioL.Common.AspNetCore.PartnerCenter.Controllers.Infrastructure;
 /// </summary>
 public static partial class PCLoginController
 {
-    const string QQTagName = "PC";
+    const string QQTagName = "PCLoginError";
     public static void MapPCLogin<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TUser,
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TAppSettings>(
@@ -58,9 +59,9 @@ public static partial class PCLoginController
         {
             routeGroup.MapIdentityVerificationCodesV5_PC<TAppSettings>();
 
-            routeGroup.MapPost("sms", async (HttpContext context, [FromBody] string[] args) =>
+            routeGroup.MapPost("sms", async (HttpContext context, [FromBody] string[] args, [FromServices] IQQBotNotificationService qqBotNotificationService) =>
             {
-                var r = await LoginBySmsAsync<TUser>(context, args);
+                var r = await LoginBySmsAsync<TUser>(context, args, qqBotNotificationService);
                 return r.SetHttpContext(context);
             })
             .AllowAnonymous()
@@ -75,14 +76,12 @@ public static partial class PCLoginController
     {
         if (args.Length < 2)
         {
-            await qqBotNotificationService.SendTextAsync($"登录失败 参数长度错误 {args.Length}", QQTagName, context.RequestAborted);
             return HttpStatusCode.BadRequest;
         }
 
         var ip = context.Connection.RemoteIpAddress?.ToString();
         if (string.IsNullOrWhiteSpace(ip))
         {
-            await qqBotNotificationService.SendTextAsync("未知的 IP 地址", QQTagName, context.RequestAborted);
             return "未知的 IP 地址";
         }
 
@@ -98,7 +97,6 @@ public static partial class PCLoginController
         var ipAccessFailedCount = ipAccessFailedCountB == null ? 0 : BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountB);
         if (ipAccessFailedCount >= MaxIpAccessFailedCount)
         {
-            await qqBotNotificationService.SendTextAsync($"IP:{ip} 触发频率限制", QQTagName, context.RequestAborted);
             return HttpStatusCode.TooManyRequests;
         }
 
@@ -118,6 +116,12 @@ public static partial class PCLoginController
             {
                 AbsoluteExpirationRelativeToNow = options.Lockout.DefaultLockoutTimeSpan,
             }, CancellationToken.None);
+            //防止刷屏
+            if (BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountS) >= MaxIpAccessFailedCount)
+            {
+                await qqBotNotificationService.SendTextAsync($"IP:{ip} 触发频率限制", QQTagName, context.RequestAborted);
+                return HttpStatusCode.TooManyRequests;
+            }
         }
 
         return result;
@@ -136,7 +140,9 @@ public static partial class PCLoginController
             var password = rsa.BMDecrypt(args[1]);
             async Task ErrorLoginNotification()
             {
-                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {userName} 尝试密码 {(password.Length < 32 ? password : password.MaskPhoneNumber())}", QQTagName, context.RequestAborted);
+                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {userName} 尝试密码 {(password.Length < 32 ?
+                 password :
+                 password.MaskPhoneNumber())}", QQTagName, context.RequestAborted);
             }
             //var twoFactorCode = args.Length >= 3 ? rsa.BMDecrypt(args[2]) : null;
             //var twoFactorRecoveryCode = args.Length >= 4 ? rsa.BMDecrypt(args[3]) : null;
@@ -169,18 +175,16 @@ public static partial class PCLoginController
         }
     }
 
-    static async Task<BMApiRsp<JsonWebTokenValue?>> LoginBySmsAsync<TUser>(HttpContext context, string[] args) where TUser : PCUser
+    static async Task<BMApiRsp<JsonWebTokenValue?>> LoginBySmsAsync<TUser>(HttpContext context, string[] args, IQQBotNotificationService qqBotNotificationService) where TUser : PCUser
     {
         if (args.Length < 2)
         {
-            await qqBotNotificationService.SendTextAsync($"登录失败 {args.Length}", QQTagName, context.RequestAborted);
             return HttpStatusCode.BadRequest;
         }
 
         var ip = context.Connection.RemoteIpAddress?.ToString();
         if (string.IsNullOrWhiteSpace(ip))
         {
-            await LoginFailureNotifications.NotifyAsync(context, new(true));
             return "未知的 IP 地址";
         }
 
@@ -196,52 +200,37 @@ public static partial class PCLoginController
         var ipAccessFailedCount = ipAccessFailedCountB == null ? 0 : BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountB);
         if (ipAccessFailedCount >= MaxIpAccessFailedCount)
         {
-            await LoginFailureNotifications.NotifyAsync(context, new(true));
+            await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 错误的登陆尝试过多", QQTagName, context.RequestAborted);
             return HttpStatusCode.TooManyRequests;
         }
 
-        LoginFailureNotification notification = new(true);
-        BMApiRsp<JsonWebTokenValue?> result;
-        try
-        {
-            result = await LoginCoreAsync();
-        }
-        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch
-        {
-            await LoginFailureNotifications.NotifyAsync(context, notification);
-            throw;
-        }
+        var result = await LoginCoreAsync(ip);
         if (!result.IsSuccess)
         {
-            try
+            var ipAccessFailedCountS = new byte[sizeof(int)];
+            BinaryPrimitives.WriteInt32BigEndian(ipAccessFailedCountS, ipAccessFailedCount + 1);
+
+            if (user != null)
             {
-                var ipAccessFailedCountS = new byte[sizeof(int)];
-                BinaryPrimitives.WriteInt32BigEndian(ipAccessFailedCountS, ipAccessFailedCount + 1);
-
-                if (user != null)
-                {
-                    user.AccessFailedCount++;
-                    await userManager.UpdateAsync(user);
-                }
-
-                await cache.SetAsync(ipCacheKey, ipAccessFailedCountS, new DistributedCacheEntryOptions
-                {
-                    AbsoluteExpirationRelativeToNow = options.Lockout.DefaultLockoutTimeSpan,
-                }, CancellationToken.None);
+                user.AccessFailedCount++;
+                await userManager.UpdateAsync(user);
             }
-            finally
+
+            await cache.SetAsync(ipCacheKey, ipAccessFailedCountS, new DistributedCacheEntryOptions
             {
-                await LoginFailureNotifications.NotifyAsync(context, notification);
+                AbsoluteExpirationRelativeToNow = options.Lockout.DefaultLockoutTimeSpan,
+            }, CancellationToken.None);
+            //防止刷屏
+            if (BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountS) >= MaxIpAccessFailedCount)
+            {
+                await qqBotNotificationService.SendTextAsync($"IP:{ip} 触发频率限制", QQTagName, context.RequestAborted);
+                return HttpStatusCode.TooManyRequests;
             }
         }
 
         return result;
 
-        async Task<BMApiRsp<JsonWebTokenValue?>> LoginCoreAsync()
+        async Task<BMApiRsp<JsonWebTokenValue?>> LoginCoreAsync(string ip)
         {
             var jwtValueProvider = context.RequestServices.GetRequiredService<IJsonWebTokenValueProvider>();
             var appSettings = context.RequestServices.GetRequiredService<IOptions<BMAppSettings>>().Value;
@@ -254,25 +243,22 @@ public static partial class PCLoginController
             using var rsa = RSA.Create(rsaParameters);
 
             var phoneNumber = rsa.BMDecrypt(args[0]);
-            notification = LoginFailureNotifications.FromSms(phoneNumber);
             var phoneNumberRegionCode = args.Length > 2 ? rsa.BMDecrypt(args[1]) : IPhoneNumber.DefaultPhoneNumberRegionCode;
-
             user = await userManager.FindByPhoneNumberAsync(phoneNumber, phoneNumberRegionCode);
             if (user == null)
             {
-                RecordCodeLength();
+                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {phoneNumber}", QQTagName, context.RequestAborted);
                 return ResponseDataUserNameNotFoundOrPasswordInvalid;
             }
 
             var isLockedOut = await userManager.IsLockedOutAsync(user);
             if (user.Disable || isLockedOut)
             {
-                RecordCodeLength();
-                return "该账号已被锁定";
+                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {phoneNumber}", QQTagName, context.RequestAborted);
+                return ResponseDataUserNameNotFoundOrPasswordInvalid;
             }
 
             var smsCode = args.Length > 2 ? rsa.BMDecrypt(args[2]) : rsa.BMDecrypt(args[1]);
-            notification = LoginFailureNotifications.FromSms(phoneNumber, smsCode.Length);
 
             var smsType = SmsCodeType.Login;
             var record = await authMessageRecordRepo.CheckAuthMessageAsync(
@@ -284,31 +270,18 @@ public static partial class PCLoginController
 
             if (record == null || record.Abandoned)
             {
+                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {phoneNumber} 验证码:{smsCode}", QQTagName, context.RequestAborted);
                 return R.验证码已过期或不存在;
             }
             if (!record.CheckSuccess)
             {
+                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {phoneNumber} 验证码:{smsCode}", QQTagName, context.RequestAborted);
                 return R.短信验证码不正确;
             }
 
             // 登录成功，生成 JWT 返回
             var token = await GenerateTokenAsync(context, jwtValueProvider, userManager, user);
             return token;
-
-            void RecordCodeLength()
-            {
-                try
-                {
-                    var code = rsa.BMDecrypt(args[args.Length > 2 ? 2 : 1]);
-                    notification = LoginFailureNotifications.FromSms(phoneNumber, code.Length);
-                }
-                catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException)
-                {
-                    context.RequestServices.GetRequiredService<ILoggerFactory>()
-                        .CreateLogger("PCLoginController")
-                        .LogWarning("Unable to extract verification-code length for a failed login.");
-                }
-            }
         }
     }
 
