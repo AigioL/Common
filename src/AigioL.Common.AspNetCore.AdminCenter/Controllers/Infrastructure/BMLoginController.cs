@@ -1,8 +1,11 @@
 using AigioL.Common.AspNetCore.AdminCenter.Entities;
 using AigioL.Common.AspNetCore.AdminCenter.Models;
+using AigioL.Common.AspNetCore.AdminCenter.Services.Abstractions;
 using AigioL.Common.JsonWebTokens.Models;
 using AigioL.Common.JsonWebTokens.Services.Abstractions;
 using AigioL.Common.Primitives.Columns;
+using AigioL.Common.SmsSender.Services.Helpers;
+using GameTrainer.Services.Notification;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Distributed;
@@ -20,6 +23,7 @@ namespace AigioL.Common.AspNetCore.AdminCenter.Controllers.Infrastructure;
 /// </summary>
 public static partial class BMLoginController
 {
+    const string QQTagName = "BM";
     public static void MapBMLogin<TUser>(
         this IEndpointRouteBuilder b,
         [StringSyntax("Route")] string pattern = "bm/login",
@@ -32,9 +36,9 @@ public static partial class BMLoginController
 
         if (enablePwdLogin)
         {
-            routeGroup.MapPost("", async (HttpContext context, [FromBody] string[] args) =>
+            routeGroup.MapPost("", async (HttpContext context, [FromBody] string[] args, [FromServices] IQQBotNotificationService qqBotNotificationService) =>
             {
-                var r = await LoginAsync<TUser>(context, args);
+                var r = await LoginAsync<TUser>(context, args, qqBotNotificationService);
                 return r.SetHttpContext(context);
             })
             .AllowAnonymous()
@@ -58,16 +62,18 @@ public static partial class BMLoginController
     const int MaxIpAccessFailedCount = 10;
     const string ResponseDataUserNameNotFoundOrPasswordInvalid = "用户名不存在或密码错误";
 
-    static async Task<BMApiRsp<JsonWebTokenValue?>> LoginAsync<TUser>(HttpContext context, string[] args) where TUser : BMUser
+    static async Task<BMApiRsp<JsonWebTokenValue?>> LoginAsync<TUser>(HttpContext context, string[] args, IQQBotNotificationService qqBotNotificationService) where TUser : BMUser
     {
         if (args.Length < 2)
         {
+            await qqBotNotificationService.SendTextAsync($"登录失败 参数长度错误 {args.Length}", QQTagName, context.RequestAborted);
             return HttpStatusCode.BadRequest;
         }
 
         var ip = context.Connection.RemoteIpAddress?.ToString();
         if (string.IsNullOrWhiteSpace(ip))
         {
+            await qqBotNotificationService.SendTextAsync("未知的 IP 地址", QQTagName, context.RequestAborted);
             return "未知的 IP 地址";
         }
 
@@ -83,10 +89,11 @@ public static partial class BMLoginController
         var ipAccessFailedCount = ipAccessFailedCountB == null ? 0 : BinaryPrimitives.ReadInt32BigEndian(ipAccessFailedCountB);
         if (ipAccessFailedCount >= MaxIpAccessFailedCount)
         {
+            await qqBotNotificationService.SendTextAsync($"IP:{ip} 触发频率限制", QQTagName, context.RequestAborted);
             return HttpStatusCode.TooManyRequests;
         }
 
-        var result = await LoginCoreAsync();
+        var result = await LoginCoreAsync(ip);
         if (!result.IsSuccess)
         {
             var ipAccessFailedCountS = new byte[sizeof(int)];
@@ -106,7 +113,7 @@ public static partial class BMLoginController
 
         return result;
 
-        async Task<BMApiRsp<JsonWebTokenValue?>> LoginCoreAsync()
+        async Task<BMApiRsp<JsonWebTokenValue?>> LoginCoreAsync(string ip)
         {
             var jwtValueProvider = context.RequestServices.GetRequiredService<IJsonWebTokenValueProvider>();
             var appSettings = context.RequestServices.GetRequiredService<IOptions<BMAppSettings>>().Value;
@@ -120,23 +127,30 @@ public static partial class BMLoginController
             var password = rsa.BMDecrypt(args[1]);
             //var twoFactorCode = args.Length >= 3 ? rsa.BMDecrypt(args[2]) : null;
             //var twoFactorRecoveryCode = args.Length >= 4 ? rsa.BMDecrypt(args[3]) : null;
-
+            async Task ErrorLoginNotification()
+            {
+                await qqBotNotificationService.SendTextAsync($"IP:[{ip}] 有错误的登陆尝试 {userName} 尝试密码 {(password.Length < 32 ? password : password.MaskPhoneNumber())}", QQTagName, context.RequestAborted);
+            }
             user = await userManager.FindByNameAsync(userName);
             if (user == null)
             {
+                await ErrorLoginNotification();
                 return ResponseDataUserNameNotFoundOrPasswordInvalid;
             }
 
             var checkPassword = await userManager.CheckPasswordAsync(user, password);
             if (!checkPassword)
             {
+                await ErrorLoginNotification();
                 return ResponseDataUserNameNotFoundOrPasswordInvalid;
             }
 
             var isLockedOut = await userManager.IsLockedOutAsync(user);
             if (user.Disable || isLockedOut)
             {
-                return "该账号已被锁定";
+                await ErrorLoginNotification();
+                //禁止尝试锁定的用户 锁定也返回错误
+                return ResponseDataUserNameNotFoundOrPasswordInvalid;
             }
 
             // 登录成功，生成 JWT 返回
