@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Extensions\ServiceCollectionExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Helpers\PhoneNumberHelper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Implementation\SmsSender\Channels\AlibabaCloud\SenderProviderInvoker.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Implementation\SmsSender\Channels\AlibabaCloud\SmsSenderProvider.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Implementation\SmsSender\Channels\HuaweiCloud\SenderProviderInvoker.cs" />
